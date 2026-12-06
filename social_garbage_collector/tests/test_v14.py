@@ -58,7 +58,7 @@ def test_groups_filter_and_cleanup(user_client, harness):
     assert r.status_code == 303
     page = user_client.get("/?tags=umwelt").text
     assert page.count('data-post="') == 2  # Oberbegriff findet Unter-Tags
-    assert 'class="tag-pill is-group"' in page and 'id="tag-panel"' in page
+    assert 'class="tag-pill is-group"' in page and 'id="filter-dialog"' in page
     # Oberbegriff ohne eigene Postings bleibt beim Aufraeumen bestehen
     user_client.post("/posts/3/note", data={"note": "", "tags": "", "csrf_token": csrf})
     with harness.db() as db:

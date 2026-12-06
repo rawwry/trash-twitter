@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.24.0 – Aufgeräumt & neue Farben (06.12.2026)
+
+- **Farben:** neuer Token-Block am Ende von `style.css`. Hell: kühles Weiß `#f3f5f7`, Flächen `#fff`/`#edf0f3`, Text `#0f1720`. Dunkel: Anthrazit `#0c1013` mit Petrol-Stich. Akzent Petrol `#0b6b6d` (dunkel `#4fd1c5`, angelehnt an WGSN „Transformative Teal“ 2026), Funke Koralle `#c73e27` (dunkel `#ff8a73`). Schatten kühl getönt, aktive Navigation in Akzentfarbe, Tags in Akzent-Ton. Akzent-Auswahl: Petrol, Indigo, Grün, Beere (Schlüssel unverändert). `theme-color` und Manifest angepasst. Kontraste: `--text-3` ≥ 4,98:1 auf allen Flächen, Weiß auf Akzent 6,3:1, auf Koralle 5,1:1.
+
+- **Idiotarium-Suchleiste:** Suchfeld + ein Knopf „Filter“ (`.atb-filter`, `data-open="filter-dialog"`). Sortierung, Tags-Panel und Filter-Panel (`#tag-panel`, `#filter-panel`) entfallen.
+- **Filter-Fenster** (`dialog#filter-dialog` im Suchformular, Desktop rechts als Leiste, Handy als Blatt): Tags (Suche, „Häufig“ erst ab vielen Tags, Oberbegriff + Unter-Tags in einer Zeile), Zeitraum mit Schnellwahl (`data-date-preset`, setzt `from`), Plattform, Verfasser, Liste, Archiviert von, Original, Erfassung. Knopf „N Postings anzeigen“ und Filter-Zähler folgen den Ergebnissen (`#results[data-total][data-filters]`).
+- **Ergebnisleiste:** „Auswählen“ beschriftet, Menü „Ansicht“ (`details.view-menu`: Darstellung + Sortierung als Links, `sort` bleibt als verstecktes Feld im Suchformular). Aktive Filter als eigene Zeile mit „Alle entfernen“; „Suche merken“ und „Collage“ nur bei aktiver Suche. Datum-Chip zeigt „… – heute“.
+- **Kacheln:** Schnell-Löschen nur noch mit Maus (`@media (hover: none)` blendet aus).
+- **Detailseite:** Blättern beschriftet (`.dt-nav`), Link-Kopieren-Symbol entfällt. `dl.lead-facts` mit Tags/Listen/Anmerkung (jeweils inline bearbeitbar, Listen über den Listen-Dialog). Aktionen Herz, Original, Kopieren (Link, Quellenangabe, Wortlaut), Mehr (+ „Beleg ersetzen“). Angaben und Beleg ersetzen in `.card.fold-group`. Status-Schild nur, wenn nicht „fertig“.
+- **Hinzufügen:** Knöpfe „Archivieren“, ein Hinweis (`.add-foot`) mit „Als Thread hinzufügen“, Einfügen-Knopf am Handy als Symbol im Feld, kleinere Tag-Chips. Fix: `.sheet-inner > * { flex-shrink: 0 }` – die Reiter wurden in hohen Sheets am Handy auf wenige Pixel gestaucht.
+
 ## 0.23.1 – Bilder durchblättern (07.11.2026)
 
 - **Rasterkachel mit mehreren Bildern** (`partials/tile_media.html`): alle Vorschaubilder in einer Scroll-Snap-Leiste – wischen (Touch/Trackpad) oder Pfeile beim Darüberfahren (`data-qm-go`, Capture-Listener in `app.js`, damit der Kachel-Link nicht auslöst). Zähler „1/3“ oben rechts und Punkte unten statt abgedunkeltem „+x“. Ein Klick aufs Bild öffnet weiter das Posting.

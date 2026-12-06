@@ -9,11 +9,11 @@
 <div class="detail-toolbar">
   <a class="back-link" href="{{ url('/') }}" aria-label="Zurück zum Idiotarium">{{ icon('chev-left', 18) }}<span class="label-hide">Idiotarium</span></a>
   <span class="spacer"></span>
-  <a class="icon-btn {{ 'is-disabled' if not newer }}" {% if newer %}href="{{ url('/posts/' ~ newer) }}"{% endif %} data-nav="newer" title="Neueres Posting (←)" aria-label="Neueres Posting">{{ icon('chev-up') }}</a>
-  <a class="icon-btn {{ 'is-disabled' if not older }}" {% if older %}href="{{ url('/posts/' ~ older) }}"{% endif %} data-nav="older" title="Älteres Posting (→)" aria-label="Älteres Posting">{{ icon('chev-down') }}</a>
-  {% if post.url %}
-  <button class="icon-btn" type="button" data-copy-text="{{ post.url }}" title="Link zum Original kopieren" aria-label="Link zum Original kopieren">{{ icon('link') }}</button>
-  {% endif %}
+  {# 0.24: beschriftet blaettern - links neuer, rechts aelter (wie Pfeiltasten und Wischen) #}
+  <nav class="dt-nav" aria-label="Blättern">
+    <a class="dt-btn {{ 'is-disabled' if not newer }}" {% if newer %}href="{{ url('/posts/' ~ newer) }}"{% endif %} data-nav="newer" title="Neueres Posting (←)">{{ icon('chev-left', 16) }}<span>Neuer</span></a>
+    <a class="dt-btn {{ 'is-disabled' if not older }}" {% if older %}href="{{ url('/posts/' ~ older) }}"{% endif %} data-nav="older" title="Älteres Posting (→)"><span>Älter</span>{{ icon('chev-right', 16) }}</a>
+  </nav>
 </div>
 
 <div class="detail-layout">
@@ -68,48 +68,69 @@
         {% if comments %}<span class="sep-dot" aria-hidden="true">·</span><a href="#kommentare">{{ comments|length }} {{ 'Kommentar' if comments|length == 1 else 'Kommentare' }}</a>{% endif %}
       </p>
 
-      {# 0.23: Tags direkt hier bearbeiten - "+ Tag" oeffnet die Auswahl an Ort und Stelle #}
-      <div class="lead-tags" data-edit-view="tags">
-        <div class="chips">
-          {% for t in post.tags %}<a class="chip" href="{{ url('/') }}?tags={{ t.name|urlencode }}">#{{ t.name }}</a>{% endfor %}
-          <button class="chip chip-add" type="button" data-edit="tags" title="Tags bearbeiten">{{ icon('plus', 13) }} {{ 'Tags' if post.tags else 'Tag hinzufügen' }}</button>
+      {# 0.24: Einordnung - Tags, Listen, Anmerkung untereinander, jeweils dort bearbeiten, wo sie stehen #}
+      <dl class="lead-facts">
+        <div class="lf-row">
+          <dt>Tags</dt>
+          <dd>
+            <div class="chips" data-edit-view="tags">
+              {% for t in post.tags %}<a class="chip" href="{{ url('/') }}?tags={{ t.name|urlencode }}">#{{ t.name }}</a>{% endfor %}
+              <button class="chip chip-add" type="button" data-edit="tags" title="Tags bearbeiten">{% if post.tags %}{{ icon('edit', 13) }} Ändern{% else %}{{ icon('plus', 13) }} Tag hinzufügen{% endif %}</button>
+            </div>
+            <form method="post" action="{{ url('/posts/' ~ post.id ~ '/tags') }}" class="stack lead-tag-form" data-edit-form="tags" hidden>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              {% with field_value=post.tags|map(attribute='name')|join(', '), quick_id='tag-quick-detail', field_label=' ' %}{% include "partials/tag_input.html" %}{% endwith %}
+              <div class="row"><button class="btn sm" type="submit">Speichern</button>
+                <button class="btn-ghost sm" type="button" data-edit-cancel="tags">Abbrechen</button></div>
+            </form>
+          </dd>
         </div>
-      </div>
-      <form method="post" action="{{ url('/posts/' ~ post.id ~ '/tags') }}" class="stack lead-tag-form" data-edit-form="tags" hidden>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        {% with field_value=post.tags|map(attribute='name')|join(', '), quick_id='tag-quick-detail' %}{% include "partials/tag_input.html" %}{% endwith %}
-        <div class="row"><button class="btn sm" type="submit">Speichern</button>
-          <button class="btn-ghost sm" type="button" data-edit-cancel="tags">Abbrechen</button></div>
-      </form>
+        <div class="lf-row">
+          <dt>Listen</dt>
+          <dd class="chips">
+            {% include "partials/post_lists.html" %}
+            <button class="chip chip-add" type="button" data-open="list-dialog" title="In Listen ablegen oder herausnehmen"
+                    hx-get="{{ url('/lists/picker') }}?post={{ post.id }}" hx-target="#list-dialog-body" hx-swap="innerHTML">{{ icon('lists', 13) }} Listen wählen</button>
+          </dd>
+        </div>
+        <div class="lf-row">
+          <dt>Anmerkung</dt>
+          <dd>
+            <div data-edit-view="note">
+              {% if post.note %}<p class="note-view">{{ post.note }}</p>
+              <button class="lf-edit" type="button" data-edit="note">{{ icon('edit', 13) }} Bearbeiten</button>
+              {% else %}<button class="chip chip-add" type="button" data-edit="note">{{ icon('plus', 13) }} Anmerkung schreiben</button>{% endif %}
+            </div>
+            <form method="post" action="{{ url('/posts/' ~ post.id ~ '/note') }}" class="stack lead-note-form" data-edit-form="note" hidden>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <textarea name="note" rows="3" maxlength="2000" placeholder="Kontext, Einordnung, Hinweise" aria-label="Anmerkung">{{ post.note }}</textarea>
+              <input type="hidden" name="tags" value="{{ post.tags|map(attribute='name')|join(', ') }}">
+              <div class="row"><button class="btn sm" type="submit">Speichern</button>
+                <button class="btn-ghost sm" type="button" data-edit-cancel="note">Abbrechen</button></div>
+            </form>
+          </dd>
+        </div>
+      </dl>
 
-      {# Anmerkung: nur zeigen, wenn es eine gibt - bearbeiten ueber "Mehr" #}
-      <div class="lead-notes" data-edit-view="note">
-        {% if post.note %}<p class="note-view">{{ post.note }}</p>{% endif %}
-        {% include "partials/post_lists.html" %}
-      </div>
-      <form method="post" action="{{ url('/posts/' ~ post.id ~ '/note') }}" class="stack lead-note-form" data-edit-form="note" hidden>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label>Anmerkung<textarea name="note" rows="3" maxlength="2000" placeholder="Kontext, Einordnung, Hinweise">{{ post.note }}</textarea></label>
-        <input type="hidden" name="tags" value="{{ post.tags|map(attribute='name')|join(', ') }}">
-        <div class="row"><button class="btn sm" type="submit">Speichern</button>
-          <button class="btn-ghost sm" type="button" data-edit-cancel="note">Abbrechen</button></div>
-      </form>
-
-      {# 0.23: vier Aktionen sichtbar, der Rest unter "Mehr" #}
+      {# 0.24: Herz, Original, Kopieren, Mehr - jede Aktion sagt, was sie tut #}
       <div class="lead-actions" role="toolbar" aria-label="Aktionen">
         {% with big=True %}{% include "partials/heart.html" %}{% endwith %}
-        {% if post.url %}<a class="act" href="{{ post.url }}" target="_blank" rel="noopener noreferrer" title="Original öffnen">{{ icon('external', 18) }}<span>Original</span></a>{% endif %}
-        <button class="act" type="button" data-copy-text="{{ citation(post) }}" title="Quellenangabe kopieren: {{ citation(post) }}">{{ icon('quote', 18) }}<span>Zitieren</span></button>
-        <button class="act" type="button" data-open="list-dialog" title="In Listen ablegen"
-                hx-get="{{ url('/lists/picker') }}?post={{ post.id }}" hx-target="#list-dialog-body" hx-swap="innerHTML">{{ icon('lists', 18) }}<span>Listen</span></button>
+        {% if post.url %}<a class="act" href="{{ post.url }}" target="_blank" rel="noopener noreferrer" title="Original auf {{ PLATFORM_LABELS[post.platform] }} öffnen">{{ icon('external', 18) }}<span>Original</span></a>{% endif %}
+        <details class="act-more" data-act-more>
+          <summary class="act" title="Link, Quellenangabe oder Wortlaut kopieren">{{ icon('copy', 18) }}<span>Kopieren</span></summary>
+          <div class="act-more-panel" role="menu">
+            {% if post.url %}<button type="button" role="menuitem" data-copy-text="{{ post.url }}">{{ icon('link', 16) }} Link zum Original</button>{% endif %}
+            <button type="button" role="menuitem" data-copy-text="{{ citation(post) }}">{{ icon('quote', 16) }} Quellenangabe</button>
+            {% if post.text %}<button type="button" role="menuitem" data-copy-text="{{ post.text }}">{{ icon('doc', 16) }} Wortlaut</button>{% endif %}
+          </div>
+        </details>
         <details class="act-more" data-act-more>
           <summary class="act" title="Weitere Aktionen">{{ icon('more', 18) }}<span>Mehr</span></summary>
           <div class="act-more-panel" role="menu">
-            {% if post.text %}<button type="button" role="menuitem" data-copy-text="{{ post.text }}">{{ icon('copy', 16) }} Wortlaut kopieren</button>{% endif %}
             <a role="menuitem" href="#kommentare" data-focus-comment>{{ icon('comment', 16) }} Kommentieren</a>
-            <a role="menuitem" href="{{ url('/recherche/neu') }}?post={{ post.id }}">{{ icon('research', 16) }} Recherche dazu</a>
-            <button type="button" role="menuitem" data-edit="note">{{ icon('note', 16) }} {{ 'Anmerkung bearbeiten' if post.note else 'Anmerkung schreiben' }}</button>
+            <a role="menuitem" href="{{ url('/recherche/neu') }}?post={{ post.id }}">{{ icon('research', 16) }} Recherche dazu anlegen</a>
             <button type="button" role="menuitem" data-edit="text">{{ icon('edit', 16) }} Wortlaut korrigieren</button>
+            <a role="menuitem" href="#eigener-screenshot" data-open-fold="eigener-screenshot">{{ icon('image', 16) }} Beleg ersetzen</a>
             {% if post.url %}<a role="menuitem" href="#thread" data-open-fold="thread">{{ icon('timeline', 16) }} {{ 'Thread ändern' if post.thread_count else 'Thread ergänzen' }}</a>{% endif %}
             <a role="menuitem" class="danger" href="{{ url('/posts/' ~ post.id ~ '/delete') }}">{{ icon('trash', 16) }} Aus dem Archiv löschen …</a>
           </div>
@@ -171,7 +192,9 @@
     </section>
 
     {# --- Angaben & Quellenangabe: eingeklappt ---------------------------------- #}
-    <details class="card fold" id="angaben" {% if request.query_params.get('angaben') %}open{% endif %}>
+    {# 0.24: beides in einer ruhigen Karte statt zwei grosser #}
+    <div class="card fold-group">
+    <details class="fold" id="angaben" {% if request.query_params.get('angaben') %}open{% endif %}>
       <summary><span>{{ icon('info', 18) }} Angaben &amp; Quellenangabe</span>{{ icon('chev-down', 18) }}</summary>
       <dl class="facts">
         <dt>Verfasser</dt>
@@ -209,7 +232,7 @@
     </details>
 
     {# --- Beleg ersetzen, Thread: eingeklappt ----------------------------------- #}
-    <details class="card fold" id="eigener-screenshot" {% if post.status == 'error' and post.shot_source != 'upload' %}open{% endif %}>
+    <details class="fold" id="eigener-screenshot" {% if post.status == 'error' and post.shot_source != 'upload' %}open{% endif %}>
       <summary><span>{{ icon('refresh', 18) }} Beleg ersetzen{% if post.url %} &amp; Thread{% endif %}</span>{{ icon('chev-down', 18) }}</summary>
       <p class="faint xs" style="margin:0 0 10px">
         {% if post.shot_source == 'upload' %}Der Beleg ist selbst hochgeladen und wird nicht automatisch ersetzt.{% else %}Der Beleg wurde automatisch aufgenommen{% if post.thread_count %}, Thread aus {{ post.thread_count }} Teilen zusammengesetzt{% endif %}.{% endif %}
@@ -247,6 +270,7 @@
       </div>
       {% endif %}
     </details>
+    </div>
 
   </div>
 </div>

@@ -240,15 +240,16 @@ def _add(harness, n=3):
 def test_archive_toolbar_default_sort_and_chips(user_client, harness):
     _add(harness)
     page = user_client.get("/").text
-    assert 'class="atb"' in page and 'value="new" selected' in page  # Standard: zuletzt archiviert
-    # Plattform steckt jetzt im Filter und zaehlt dort mit
-    assert page.index('name="platform"') > page.index('id="filter-panel"')
+    # Standard: zuletzt archiviert (0.24: Sortierung im Menue "Ansicht")
+    assert 'class="atb"' in page and 'aria-checked="true" href="/?sort=new"' in page
+    # Plattform steckt im Filter-Fenster und zaehlt dort mit
+    assert page.index('name="platform"') > page.index('id="filter-dialog"')
     order = [m for m in ("Text 0", "Text 1", "Text 2") if m in page]
     assert page.index("Text 2") < page.index("Text 0")  # neueste Archivierung zuerst
     filtered = user_client.get("/?platform=bluesky&q=Text").text
     assert 'class="count-badge">1<' in filtered
     assert 'href="/?q=Text" title="Filter entfernen"' in filtered  # x am Plattform-Chip entfernt nur die Plattform
-    assert 'class="view-icons"' in page and "data-select-toggle" in page
+    assert 'class="menu view-menu"' in page and "data-select-toggle" in page and "Auswählen" in page
     assert order
 
 
@@ -316,8 +317,8 @@ def test_gallery_sort_and_taken_at(user_client, harness):
 def test_detail_page_folds_secondary_info(user_client, harness):
     _add(harness, 1)
     page = user_client.get("/posts/1").text
-    assert 'class="lead-actions"' in page and "Zitieren" in page
-    assert '<details class="card fold" id="angaben"' in page and "Quellenangabe" in page
+    assert 'class="lead-actions"' in page and "Kopieren" in page
+    assert '<details class="fold" id="angaben"' in page and "Quellenangabe" in page
     assert page.index('class="lead-actions"') < page.index('id="angaben"')
     assert "Medien <span" not in page and "citation-card" not in page
 

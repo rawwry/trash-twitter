@@ -30,7 +30,7 @@ def test_tag_button_panel_and_hash_search(user_client, harness):
     _add(user_client, "https://x.com/a/status/1", tags="klima")
     _add(user_client, "https://x.com/a/status/2", tags="energie")
     page = user_client.get("/").text
-    assert 'data-toggle="tag-panel"' in page and 'id="tag-panel"' in page and "data-tag-bar" not in page
+    assert 'data-open="filter-dialog"' in page and 'class="fs-sec fs-tags"' in page and "data-tag-bar" not in page
     hits = user_client.get("/?q=%23klima").text
     assert hits.count('data-post="') == 1 and "chip-off" in hits
     # x am Tag-Chip entfernt auch das "#klima" aus der Suche

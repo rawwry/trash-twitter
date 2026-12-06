@@ -1,48 +1,62 @@
 {% from "partials/icons.html" import icon %}
-<section id="results" aria-live="polite" data-total="{{ total }}" data-ids-url="{{ url('/posts/ids') }}?{{ query_string }}">
+<section id="results" aria-live="polite" data-total="{{ total }}" data-filters="{{ f.advanced_count + f.tags|length }}" data-ids-url="{{ url('/posts/ids') }}?{{ query_string }}">
+  {# 0.24: oben links die Zahl, rechts zwei beschriftete Knoepfe. Aktive Filter darunter als eigene Zeile,
+     mit "Suche merken" und "Collage" - nur wenn es eine Suche gibt. #}
+  {% set views = [('raster', 'grid', 'Raster'), ('list', 'rows', 'Liste'), ('timeline', 'timeline', 'Zeitachse')] %}
+  {% set sorts = [('new', 'Zuletzt archiviert'), ('old', 'Zuerst archiviert'), ('posted', 'Neueste Postings'), ('posted_old', 'Älteste Postings'), ('herzen', 'Meiste Herzen')] %}
   <div class="results-bar">
-    <div class="active-filters">
-      <span class="result-count"><strong>{{ total }}</strong> {{ 'Posting' if total == 1 else 'Postings' }}</span>
-      {% if f.active %}
-      {% macro off(label, key, value=None, tag=False) %}<a class="chip {{ '' if tag else 'neutral' }} chip-off" href="{{ url('/') }}?{{ query_string|qs_without(key, value) }}" title="Filter entfernen">{{ label }}<span aria-hidden="true">×</span><span class="sr-only"> entfernen</span></a>{% endmacro %}
-      {% if f.q %}{{ off('„' ~ f.q ~ '“', 'q') }}{% endif %}
-      {% if f.platform %}{{ off(PLATFORM_LABELS[f.platform], 'platform') }}{% endif %}
-      {% for t in f.tags %}{{ off('#' ~ t, 'tags', t, True) }}{% endfor %}
-      {% if filter_person %}{{ off('Person: ' ~ filter_person.name, 'person') }}{% elif f.person_id %}{{ off('Person #' ~ f.person_id, 'person') }}{% endif %}
-      {% if f.author %}{{ off('Verfasser: ' ~ f.author, 'author') }}{% endif %}
-      {% if f.date_from or f.date_to %}{{ off((f.date_from.strftime('%d.%m.%Y') if f.date_from else '…') ~ ' – ' ~ (f.date_to.strftime('%d.%m.%Y') if f.date_to else '…'), 'from') }}{% endif %}
-      {% if f.list_id %}{{ off('Liste', 'list') }}{% endif %}
-      {% if f.user_id %}{{ off('Archiviert von …', 'user') }}{% endif %}
-      {% if f.status %}{{ off(STATUS_LABELS[f.status], 'status') }}{% endif %}
-      {% if f.origin %}{{ off('Original ' ~ ('nicht mehr online' if f.origin == 'weg' else 'online'), 'original') }}{% endif %}
-      {% endif %}
-    </div>
+    <span class="result-count"><strong>{{ total }}</strong> {{ 'Posting' if total == 1 else 'Postings' }}</span>
     <div class="results-tools">
+      {% if posts %}
+      <button type="button" class="tool-btn select-toggle" data-select-toggle aria-pressed="false" title="Mehrere Postings auswählen – für Listen, Tags, Collage oder Löschen">
+        {{ icon('select', 17) }}<span>Auswählen</span>
+      </button>
+      {% endif %}
+      <details class="menu view-menu">
+        <summary class="tool-btn" title="Darstellung und Sortierung">{% for key, ico, label in views if key == view %}{{ icon(ico, 17) }}{% endfor %}<span>Ansicht</span>{{ icon('chev-down', 14) }}</summary>
+        <div class="menu-panel" role="menu">
+          <p class="menu-label">Darstellung</p>
+          {% for key, ico, label in views %}
+          <a role="menuitemradio" aria-checked="{{ 'true' if view == key else 'false' }}" href="{{ url('/') }}?{{ query_string }}{{ '&' if query_string }}view={{ key }}">{{ icon(ico, 17) }}<span>{{ label }}</span>{% if view == key %}{{ icon('check', 16) }}{% endif %}</a>
+          {% endfor %}
+          <div class="sep"></div>
+          <p class="menu-label">Sortierung</p>
+          {% set qs_sort = query_string|qs_without('sort') %}
+          {% for key, label in sorts %}
+          <a role="menuitemradio" aria-checked="{{ 'true' if f.sort == key else 'false' }}" href="{{ url('/') }}?{{ qs_sort }}{{ '&' if qs_sort }}sort={{ key }}"><span>{{ label }}</span>{% if f.sort == key %}{{ icon('check', 16) }}{% endif %}</a>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+  </div>
+  {% if f.active %}
+  <div class="active-filters">
+    {% macro off(label, key, value=None, tag=False) %}<a class="chip {{ '' if tag else 'neutral' }} chip-off" href="{{ url('/') }}?{{ query_string|qs_without(key, value) }}" title="Filter entfernen">{{ label }}<span aria-hidden="true">×</span><span class="sr-only"> entfernen</span></a>{% endmacro %}
+    {% if f.q %}{{ off('„' ~ f.q ~ '“', 'q') }}{% endif %}
+    {% if f.platform %}{{ off(PLATFORM_LABELS[f.platform], 'platform') }}{% endif %}
+    {% for t in f.tags %}{{ off('#' ~ t, 'tags', t, True) }}{% endfor %}
+    {% if filter_person %}{{ off('Person: ' ~ filter_person.name, 'person') }}{% elif f.person_id %}{{ off('Person #' ~ f.person_id, 'person') }}{% endif %}
+    {% if f.author %}{{ off('Verfasser: ' ~ f.author, 'author') }}{% endif %}
+    {% if f.date_from or f.date_to %}{{ off((f.date_from.strftime('%d.%m.%Y') if f.date_from else '…') ~ ' – ' ~ (f.date_to.strftime('%d.%m.%Y') if f.date_to else 'heute'), 'from') }}{% endif %}
+    {% if f.list_id %}{{ off('Liste', 'list') }}{% endif %}
+    {% if f.user_id %}{{ off('Archiviert von …', 'user') }}{% endif %}
+    {% if f.status %}{{ off(STATUS_LABELS[f.status], 'status') }}{% endif %}
+    {% if f.origin %}{{ off('Original ' ~ ('nicht mehr online' if f.origin == 'weg' else 'online'), 'original') }}{% endif %}
+    <a class="af-clear" href="{{ url('/') }}">Alle entfernen</a>
+    <span class="af-actions">
       {% if saved_query %}
-      {% if is_saved %}<span class="tool-btn star-btn is-on" title="Diese Suche ist gemerkt">{{ icon('star', 18) }}<span class="tool-label">Gemerkt</span></span>
+      {% if is_saved %}<span class="af-action is-on" title="Diese Suche steht oben im Idiotarium">{{ icon('star', 15) }} Gemerkt</span>
       {% else %}
       <form method="post" action="{{ url('/suchen/merken') }}" class="star-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="query" value="{{ saved_query }}">
-        <button class="tool-btn star-btn" type="submit" title="Suche merken – steht dann oben im Idiotarium">{{ icon('star', 18) }}<span class="tool-label">Merken</span></button>
+        <button class="af-action" type="submit" title="Suche merken – steht dann oben im Idiotarium">{{ icon('star', 15) }} Suche merken</button>
       </form>
       {% endif %}
       {% endif %}
-      {% if posts %}
-      <a class="tool-btn collage-btn" href="{{ url('/collage') }}?{{ query_string }}" title="Collage aus {{ 'diesen ' ~ total if total > 1 else 'diesem' }} {{ 'Postings' if total > 1 else 'Posting' }}{% if total > 80 %} (die ersten 80){% endif %}"
-         aria-label="Als Collage">{{ icon('mosaic', 19) }}<span class="tool-label">Collage</span></a>
-      <button type="button" class="tool-btn select-toggle" data-select-toggle aria-pressed="false" title="Mehrere auswählen" aria-label="Mehrere Postings auswählen">
-        {{ icon('select', 19) }}
-      </button>
-      {% endif %}
-      {# Darstellung umschalten - wird pro Person gemerkt #}
-      <nav class="view-icons" aria-label="Darstellung">
-        {% for key, ico, label in [('raster', 'grid', 'Raster'), ('list', 'rows', 'Liste'), ('timeline', 'timeline', 'Zeitachse')] %}
-        <a href="{{ url('/') }}?{{ query_string }}{{ '&' if query_string }}view={{ key }}" title="{{ label }}" aria-label="{{ label }}"
-           {% if view == key %}aria-current="true"{% endif %}>{{ icon(ico, 19) }}</a>
-        {% endfor %}
-      </nav>
-    </div>
+      {% if posts %}<a class="af-action" href="{{ url('/collage') }}?{{ query_string }}" title="Die Treffer als eine große Grafik{% if total > 80 %} (die ersten 80){% endif %}">{{ icon('mosaic', 15) }} Collage</a>{% endif %}
+    </span>
   </div>
+  {% endif %}
 
   {% if posts %}
   <div id="post-grid" class="posts view-{{ view }}">

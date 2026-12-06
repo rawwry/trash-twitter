@@ -7,6 +7,26 @@ Ab 0.14 (Timo): Jede x.x-Version (Feature-Release, nicht x.x.x) bekommt
 
 CHANGES = [
     {
+        "version": "0.24.0",
+        "date": "06.12.2026",
+        "title": "Aufgeräumt & neue Farben",
+        "highlights": [
+            ("filter", "Ein Filter für alles", "Suchfeld und ein Knopf „Filter“: Tags, Zeitraum (7 Tage, 30 Tage, 12 Monate), Plattform, Verfasser und Weiteres an einem Ort. Der Knopf unten zeigt, wie viele Postings übrig bleiben."),
+            ("grid", "Klare Knöpfe", "Über den Ergebnissen nur noch „Auswählen“ und „Ansicht“ (Darstellung und Sortierung) – beschriftet, auch am Handy. „Suche merken“ und „Collage“ erscheinen, sobald du suchst."),
+            ("tag", "Detailseite mit Einordnung", "Tags, Listen und Anmerkung stehen untereinander und lassen sich dort ändern, wo sie stehen. Aktionen: Herz, Original, Kopieren, Mehr."),
+            ("palette", "Neue Farben", "Kühles, klares Weiß statt Beige, Petrol als Akzent und Koralle für Hinweise – angelehnt an die Farbtrends 2026. Auch dunkel: Anthrazit mit Petrol."),
+        ],
+        "items": [
+            "Idiotarium: Suchfeld plus ein beschrifteter Knopf „Filter“ (statt Sortierung, Tags und Filter als drei Symbole)",
+            "Filter-Fenster: Tags (mit Suche, Oberbegriffe kompakt), Zeitraum mit Schnellwahl, Plattform, Verfasser, Liste, Archiviert von, Original, Erfassung; Trefferzahl live im Knopf",
+            "Ergebnisleiste: „Auswählen“ und „Ansicht“ (Raster/Liste/Zeitachse und Sortierung) beschriftet; aktive Filter als eigene Zeile mit „Alle entfernen“, „Suche merken“ und „Collage“",
+            "Kacheln am Handy ohne Papierkorb – löschen über „Auswählen“ oder die Detailseite",
+            "Detailseite: „‹ Neuer · Älter ›“ beschriftet; Einordnung mit Tags, Listen, Anmerkung; „Kopieren“ (Link, Quellenangabe, Wortlaut) statt „Zitieren“; „Beleg ersetzen“ im Menü „Mehr“; Angaben und Beleg ersetzen in einer Karte; Schild „fertig“ entfällt",
+            "Farben: kühles Weiß und klare Grautöne statt Beige, Akzent Petrol (dunkel: Türkis), Koralle für Zähler und Hinweise; Akzent-Auswahl jetzt Petrol, Indigo, Grün, Beere; alle Textfarben mit mindestens 4,5:1 Kontrast",
+            "Hinzufügen: „Archivieren“ statt „Posting hinzufügen“, kompakte Tag-Vorschläge, Einfügen-Knopf im Feld, ein Hinweis statt zwei",
+        ],
+    },
+    {
         "version": "0.23.1",
         "date": "07.11.2026",
         "title": "Bilder durchblättern",

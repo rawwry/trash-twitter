@@ -25,19 +25,19 @@
     <label for="add-url-{{ 'd' if in_dialog else 'p' }}" class="sr-only">Link zum Posting</label>
     <input id="add-url-{{ 'd' if in_dialog else 'p' }}" name="url" value="{{ form_url or '' }}" required inputmode="url"
            autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500"
-           placeholder="Link von X (Twitter) oder Bluesky einfügen"
+           placeholder="Link von X oder Bluesky einfügen"
            hx-get="{{ url('/posts/check') }}" hx-trigger="input changed delay:250ms, paste delay:50ms{% if form_url %}, load{% endif %}"
            hx-vals='{"slot": "{{ 'd' if in_dialog else 'p' }}"}'
            hx-target="next .link-check" hx-swap="outerHTML" data-url-input>
-    <button type="button" class="btn-soft sm paste-btn" data-paste hidden>{{ icon('clipboard', 16) }} Einfügen</button>
+    <button type="button" class="btn-soft sm paste-btn" data-paste hidden aria-label="Aus der Zwischenablage einfügen">{{ icon("clipboard", 16) }}<span class="paste-label"> Einfügen</span></button>
   </div>
   {% if check %}{% include "partials/link_check.html" %}{% else %}<div class="link-check" aria-live="polite"></div>{% endif %}
 
   {% with field_value=form_tags or '', quick_id='tag-quick-' ~ ('d' if in_dialog else 'p') %}{% include "partials/tag_input.html" %}{% endwith %}
   {% include "partials/add_note.html" %}
-  <button class="btn lg" type="submit">{{ icon('plus', 20) }} Posting hinzufügen</button>
-  <p class="thread-switch faint small">Mehrere zusammenhängende Postings? <a href="{{ url('/add') }}?mode=thread" data-add-tab="thread" data-carry-url>Als Thread hinzufügen →</a></p>
-  <p class="faint xs center" style="margin:0">Wortlaut, Verfasser, Datum und Beleg-Screenshot kommen automatisch. Unterstützt: x.com, twitter.com, bsky.app</p>
+  <button class="btn lg" type="submit">{{ icon('archive', 20) }} Archivieren</button>
+  {# 0.24: ein ruhiger Hinweis statt zwei Zeilen #}
+  <p class="add-foot">Wortlaut, Verfasser, Datum und Beleg kommen automatisch. · <a href="{{ url('/add') }}?mode=thread" data-add-tab="thread" data-carry-url>Als Thread hinzufügen</a></p>
 </form>
 
 {# --- Thread: alle Teile in Reihenfolge (0.14) ------------------------------------------ #}
@@ -61,7 +61,7 @@
   <p class="faint xs" style="margin:0">Tipp: Mehrere Links auf einmal (z. B. aus einer Nachricht) einfach ins erste Feld einfügen – sie werden auf die Felder verteilt.</p>
   {% with field_value=form_tags or '', quick_id='tag-quick-t' ~ ('d' if in_dialog else 'p') %}{% include "partials/tag_input.html" %}{% endwith %}
   {% include "partials/add_note.html" %}
-  <button class="btn lg" type="submit">{{ icon('plus', 20) }} Thread hinzufügen</button>
+  <button class="btn lg" type="submit">{{ icon('archive', 20) }} Thread archivieren</button>
 </form>
 
 {# --- Eigenen Screenshot hochladen ------------------------------------------------- #}
@@ -106,7 +106,7 @@
   </details>
   {% with field_value=form_tags or '', quick_id='tag-quick-u' ~ ('d' if in_dialog else 'p') %}{% include "partials/tag_input.html" %}{% endwith %}
   {% include "partials/add_note.html" %}
-  <button class="btn lg" type="submit" data-upload-submit>{{ icon('plus', 20) }} Screenshot hinzufügen</button>
+  <button class="btn lg" type="submit" data-upload-submit>{{ icon('archive', 20) }} Screenshot archivieren</button>
   <p class="faint xs center" style="margin:0">JPG, PNG, WebP oder GIF · bis 10 Bilder à 15 MB · Standort- und Kameradaten werden entfernt</p>
 </form>
 {# --- Massenimport: viele Links auf einmal ------------------------------------------ #}
@@ -132,7 +132,7 @@
       </fieldset>
     </div>
   </details>
-  <button class="btn lg" type="submit">{{ icon('plus', 20) }} Alle Postings hinzufügen</button>
+  <button class="btn lg" type="submit">{{ icon('archive', 20) }} Alle archivieren</button>
   <p class="faint xs center" style="margin:0">Die Postings werden nacheinander im Hintergrund erfasst (je ca. 5–25 s).
     Den Fortschritt siehst du danach. <a href="{{ url('/import') }}">Frühere Importe</a></p>
 </form>

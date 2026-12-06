@@ -4,10 +4,11 @@
      {% if post.status in ('pending', 'running') %}
      hx-get="{{ url('/posts/' ~ post.id ~ '/status') }}?poll=1" hx-trigger="every 3s" hx-swap="outerHTML"
      {% endif %}>
-  <span class="badge status-{{ post.status }}">
+  {# 0.24: "fertig" ist der Normalfall - nur Abweichungen bekommen ein Schild #}
+  {% if post.status != 'done' %}<span class="badge status-{{ post.status }}">
     {% if post.status == 'running' %}<span class="spinner" aria-hidden="true"></span>{% endif %}
     {{ STATUS_LABELS[post.status] }}
-  </span>
+  </span>{% endif %}
   {% if post.status == 'pending' %}<span class="muted small">wartet auf die Verarbeitung …</span>{% endif %}
   {% if post.status == 'running' %}<span class="muted small">Wortlaut, Verfasser und Beleg werden geholt (Versuch {{ post.attempts }}) …</span>{% endif %}
   {% if post.status in ('error', 'done') %}

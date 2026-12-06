@@ -32,7 +32,7 @@ PREFS: tuple[Pref, ...] = (
     Pref("theme", "Erscheinungsbild", "„System“ folgt der Einstellung deines Geräts.", "system",
          (("system", "System"), ("light", "Hell"), ("dark", "Dunkel")), "darstellung", live=True),
     Pref("accent", "Akzentfarbe", "Farbe für Links, Knöpfe und Markierungen.", "ink",
-         (("ink", "Tinte"), ("blue", "Blau"), ("green", "Grün"), ("red", "Bordeaux")), "darstellung", live=True),
+         (("ink", "Petrol"), ("blue", "Indigo"), ("green", "Grün"), ("red", "Beere")), "darstellung", live=True),
     Pref("density", "Dichte", "Kompakt zeigt mehr Postings auf einmal.", "comfortable",
          (("comfortable", "Luftig"), ("compact", "Kompakt")), "darstellung", live=True),
     Pref("motion", "Animationen", "„Reduziert“ schaltet Übergänge ab.", "system",

@@ -93,8 +93,9 @@ def test_detail_page_calmer_and_inline_tags(user_client, harness):
     _add(user_client, "https://x.com/jack/status/500", tags="alt")
     [pid] = _done(harness, ["Text"])
     html = user_client.get(f"/posts/{pid}").text
-    actions = html[html.index('class="lead-actions"'):html.index("</details>", html.index('class="lead-actions"'))]
-    assert actions.count('class="act"') == 4 and "heart" in actions and "Mehr" in actions   # Herz + 4 and "Wortlaut korrigieren" in actions
+    start = html.index('class="lead-actions"')
+    actions = html[start:html.index("</div>\n    </article>", start)]
+    assert actions.count('class="act"') == 3 and "heart" in actions and "Kopieren" in actions and "Mehr" in actions
     assert 'data-edit="tags"' in html and f'action="/posts/{pid}/tags"' in html and "danger-zone" not in html
     r = user_client.post(f"/posts/{pid}/tags", data={"tags": "neu, zwei", "csrf_token": user_client.csrf})
     assert r.status_code == 303
@@ -107,7 +108,7 @@ def test_pinned_searches(user_client, harness):
     _add(user_client, "https://x.com/jack/status/500", tags="todesfall")
     _done(harness, ["eins"])
     page = user_client.get("/?tags=todesfall&view=raster").text
-    assert "Merken" in page and 'name="query" value="tags=todesfall"' in page
+    assert "Suche merken" in page and 'name="query" value="tags=todesfall"' in page
     r = user_client.post("/suchen/merken", data={"query": "tags=todesfall&view=list&page=2", "csrf_token": user_client.csrf})
     assert r.status_code == 303
     with harness.db() as db:

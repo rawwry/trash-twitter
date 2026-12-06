@@ -251,6 +251,47 @@
       .forEach((b) => b.setAttribute("aria-expanded", String(!panel.hidden)));
   });
 
+  // --- Filter-Fenster im Idiotarium (0.24) ---------------------------------------------
+  // Zeitraum-Knoepfe setzen "von" (und leeren "bis"); der Knopf unten zeigt die Trefferzahl.
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  function syncPresets(sheet) {
+    const from = sheet.querySelector("[name=from]").value, to = sheet.querySelector("[name=to]").value;
+    $$("[data-date-preset]", sheet).forEach((b) => {
+      const days = b.dataset.datePreset;
+      let on = !from && !to && !days;
+      if (days && !to && from) { const d = new Date(); d.setDate(d.getDate() - Number(days)); on = from === isoDay(d); }
+      b.setAttribute("aria-pressed", String(on));
+    });
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-date-preset]");
+    if (!b) return;
+    const sheet = b.closest("[data-filter-sheet]");
+    const from = sheet.querySelector("[name=from]"), to = sheet.querySelector("[name=to]");
+    if (b.dataset.datePreset) { const d = new Date(); d.setDate(d.getDate() - Number(b.dataset.datePreset)); from.value = isoDay(d); }
+    else from.value = "";
+    to.value = "";
+    syncPresets(sheet);
+    from.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  document.addEventListener("change", (ev) => {
+    const sheet = ev.target.closest && ev.target.closest("[data-filter-sheet]");
+    if (sheet && (ev.target.name === "from" || ev.target.name === "to")) syncPresets(sheet);
+  });
+  $$("[data-filter-sheet]").forEach(syncPresets);
+  document.addEventListener("htmx:afterSwap", () => {
+    const res = $("#results"), out = $("[data-filter-total]");
+    if (!res || !out) return;
+    const n = Number(res.dataset.total || 0);
+    out.textContent = `${n} ${n === 1 ? "Posting" : "Postings"} anzeigen`;
+    const btn = $(".atb-filter"), k = Number(res.dataset.filters || 0);
+    if (!btn) return;
+    btn.classList.toggle("has-filters", k > 0);
+    let badge = $(".count-badge", btn);
+    if (k && !badge) { badge = document.createElement("span"); badge.className = "count-badge"; btn.appendChild(badge); }
+    if (badge) { if (k) badge.textContent = k; else badge.remove(); }
+  });
+
   // --- Tag-Auswahl (0.14): Chips + Suche in vorhandenen Tags ---------------------------
   const pickerTags = (picker) => ($("[data-tag-value]", picker).value || "").split(",").map((t) => t.trim()).filter(Boolean);
   function setPickerTags(picker, tags) {

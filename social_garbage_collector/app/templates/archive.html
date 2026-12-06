@@ -15,138 +15,142 @@
       hx-trigger="change, input[!/(^|\s)#[^\s#]*$/.test(target.value)] changed delay:350ms from:input[type=search]">
   {% if f.person_id %}<input type="hidden" name="person" value="{{ f.person_id }}">{% endif %}
   {% if f.account_id %}<input type="hidden" name="account" value="{{ f.account_id }}">{% endif %}
+  {# 0.24: Sortierung waehlt man unter "Ansicht" ueber den Ergebnissen - hier bleibt sie fuer die naechste Suche erhalten #}
+  {% if request.query_params.get('sort') %}<input type="hidden" name="sort" value="{{ f.sort }}">{% endif %}
+  {% set n_filters = f.advanced_count + f.tags|length %}
   <div class="atb">
     <label class="atb-search">
       {{ icon('search', 18) }}
-      <input type="search" name="q" value="{{ f.q }}" placeholder="Durchsuchen – oder #tag" aria-label="Archiv durchsuchen: Wortlaut, Verfasser, Anmerkung; mit # einen Tag wählen"
+      <input type="search" name="q" value="{{ f.q }}" placeholder="Wortlaut, Person oder #tag" aria-label="Archiv durchsuchen: Wortlaut, Verfasser, Anmerkung; mit # einen Tag wählen"
              autocomplete="off" data-search data-tag-pick-url="{{ url('/tags/suggest') }}?mode=pick">
       {% if prefs.shortcuts == 'on' %}<kbd>/</kbd>{% endif %}
     </label>
-    <label class="atb-sort" title="Sortierung">
-      {{ icon('sort', 17) }}
-      <select name="sort" aria-label="Sortierung">
-        {% for key, label in [('new', 'Zuletzt archiviert'), ('old', 'Zuerst archiviert'), ('posted', 'Neueste Postings'), ('posted_old', 'Älteste Postings'), ('herzen', '♥ Meiste Herzen')] %}
-        <option value="{{ key }}" {% if f.sort == key %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <button type="button" class="atb-btn" data-toggle="tag-panel" data-toggle-group="atb" title="Nach Tags filtern"
-            aria-expanded="false" aria-controls="tag-panel">
-      {{ icon('tag', 18) }}<span class="atb-label">Tags</span>{% if f.tags %}<span class="count-badge">{{ f.tags|length }}</span>{% endif %}
-    </button>
-    <button type="button" class="atb-btn filter-toggle" data-toggle="filter-panel" data-toggle-group="atb" title="Filter"
-            aria-expanded="false" aria-controls="filter-panel">
-      {{ icon('filter', 18) }}<span class="atb-label">Filter</span>{% if f.advanced_count %}<span class="count-badge">{{ f.advanced_count }}</span>{% endif %}
+    <button type="button" class="atb-filter {{ 'has-filters' if n_filters }}" data-open="filter-dialog" aria-haspopup="dialog">
+      {{ icon('filter', 18) }}<span>Filter</span>{% if n_filters %}<span class="count-badge">{{ n_filters }}</span>{% endif %}
     </button>
   </div>
 
   <div class="search-tags" data-search-tags hidden></div>
 
-  {# Tags (0.15): ein Knopf in der Leiste statt einer Tag-Zeile. Haeufige oben,
-     darunter alle nach Oberbegriffen, mit Suche. Aktive Tags stehen als Chips ueber den Ergebnissen. #}
+  {# 0.24: ein Filter-Fenster fuer alles - Tags, Zeitraum, Plattform, Weiteres. Aenderungen gelten sofort,
+     der Knopf unten zeigt die Trefferzahl. Desktop: Leiste rechts, Handy: Blatt von unten. #}
   {% set groups, loose = tag_tree() %}
   <input type="hidden" name="tags" value="{{ f.tags|join(',') }}" data-tag-filter>
-  <div class="atb-panel tag-panel" id="tag-panel" hidden>
-    <div class="tb-head">
-      <label class="tb-search">{{ icon('search', 16) }}<input type="text" placeholder="Tag suchen" aria-label="Tags durchsuchen" data-tb-search autocomplete="off" enterkeyhint="search"></label>
-      <a class="btn-ghost sm" href="{{ url('/settings/tags') }}">{{ icon('edit', 14) }} Organisieren</a>
+  <dialog class="sheet filter-sheet" id="filter-dialog" aria-labelledby="filter-title" data-filter-sheet>
+    <div class="sheet-grip"></div>
+    <div class="fs-head">
+      <h2 id="filter-title">Filter</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Schließen">{{ icon('close') }}</button>
     </div>
-    {% set items = [] %}
-    {% for g in groups if g.total %}{% set _ = items.append((g.tag.name, g.total, True)) %}{% endfor %}
-    {% for n in loose if n.count %}{% set _ = items.append((n.tag.name, n.count, False)) %}{% endfor %}
-    {% set top = (items|sort(attribute='1', reverse=True))[:10] %}
-    {% if top and (groups or loose|length > 10) %}
-    <div class="tb-group tb-top" data-tb-group>
-      <span class="tb-label">Häufig</span>
-      <div class="tb-children">
-        {% for name, n, is_group in top %}<button type="button" class="tag-pill {{ 'is-group' if is_group }}" data-tag-toggle="{{ name }}" data-tb-name="{{ name }}"
-                aria-pressed="{{ 'true' if name in f.tags else 'false' }}">#{{ name }} <span>{{ n }}</span></button>{% endfor %}
-      </div>
-    </div>
-    {% endif %}
-    <div class="tb-groups">
-      {% for g in groups %}
-      <div class="tb-group" data-tb-group>
-        <button type="button" class="tag-pill is-group" data-tag-toggle="{{ g.tag.name }}" data-tb-name="{{ g.tag.name }}"
-                aria-pressed="{{ 'true' if g.tag.name in f.tags else 'false' }}" title="Oberbegriff – mit allen Unter-Tags">#{{ g.tag.name }} <span>{{ g.total }}</span></button>
-        <div class="tb-children">
-          {% for c in g.children %}<button type="button" class="tag-pill" data-tag-toggle="{{ c.tag.name }}" data-tb-name="{{ c.tag.name }}"
-                  aria-pressed="{{ 'true' if c.tag.name in f.tags else 'false' }}">#{{ c.tag.name }} <span>{{ c.count }}</span></button>{% endfor %}
+    <div class="fs-body">
+      <section class="fs-sec fs-tags" aria-labelledby="fs-tags-title">
+        <div class="fs-sec-head">
+          <h3 id="fs-tags-title">Tags</h3>
+          <a class="fs-link" href="{{ url('/settings/tags') }}">Organisieren</a>
         </div>
-      </div>
-      {% endfor %}
-      {% if loose %}
-      <div class="tb-group" data-tb-group>
-        <span class="tb-label">{{ 'Ohne Oberbegriff' if groups else 'Alle Tags' }}</span>
-        <div class="tb-children">
-          {% for n in loose|sort(attribute='count', reverse=True) %}<button type="button" class="tag-pill" data-tag-toggle="{{ n.tag.name }}" data-tb-name="{{ n.tag.name }}"
-                  aria-pressed="{{ 'true' if n.tag.name in f.tags else 'false' }}">#{{ n.tag.name }} <span>{{ n.count }}</span></button>{% endfor %}
+        <label class="tb-search">{{ icon('search', 16) }}<input type="text" placeholder="Tag suchen" aria-label="Tags durchsuchen" data-tb-search autocomplete="off" enterkeyhint="search"></label>
+        {% set items = [] %}
+        {% for g in groups if g.total %}{% set _ = items.append((g.tag.name, g.total, True)) %}{% endfor %}
+        {% for n in loose if n.count %}{% set _ = items.append((n.tag.name, n.count, False)) %}{% endfor %}
+        {% set top = (items|sort(attribute='1', reverse=True))[:10] %}
+        {# "Häufig" nur, wenn es so viele Tags gibt, dass man sonst suchen muss #}
+        {% if top and items|length + (groups|map(attribute='children')|map('length')|sum) > 18 %}
+        <div class="tb-group tb-top" data-tb-group>
+          <span class="tb-label">Häufig</span>
+          <div class="tb-children">
+            {% for name, n, is_group in top %}<button type="button" class="tag-pill {{ 'is-group' if is_group }}" data-tag-toggle="{{ name }}" data-tb-name="{{ name }}"
+                    aria-pressed="{{ 'true' if name in f.tags else 'false' }}">#{{ name }} <span>{{ n }}</span></button>{% endfor %}
+          </div>
         </div>
-      </div>
-      {% endif %}
-      {% if not groups and not loose %}<p class="muted small" style="margin:0">Noch keine Tags vergeben.</p>{% endif %}
-    </div>
-    <div class="fp-foot">
-      <span class="faint xs">Mehrere Tags = Postings mit allen davon. Ein Oberbegriff schließt seine Unter-Tags ein.</span>
-      <button type="button" class="btn-soft sm" data-toggle="tag-panel" data-toggle-group="atb">Fertig</button>
-    </div>
-  </div>
+        {% endif %}
+        <div class="tb-groups">
+          {% for g in groups %}
+          <div class="tb-group" data-tb-group>
+            <button type="button" class="tag-pill is-group" data-tag-toggle="{{ g.tag.name }}" data-tb-name="{{ g.tag.name }}"
+                    aria-pressed="{{ 'true' if g.tag.name in f.tags else 'false' }}" title="Oberbegriff – mit allen Unter-Tags">#{{ g.tag.name }} <span>{{ g.total }}</span></button>
+            <div class="tb-children">
+              {% for c in g.children %}<button type="button" class="tag-pill" data-tag-toggle="{{ c.tag.name }}" data-tb-name="{{ c.tag.name }}"
+                      aria-pressed="{{ 'true' if c.tag.name in f.tags else 'false' }}">#{{ c.tag.name }} <span>{{ c.count }}</span></button>{% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+          {% if loose %}
+          <div class="tb-group" data-tb-group>
+            <span class="tb-label">{{ 'Ohne Oberbegriff' if groups else 'Alle Tags' }}</span>
+            <div class="tb-children">
+              {% for n in loose|sort(attribute='count', reverse=True) %}<button type="button" class="tag-pill" data-tag-toggle="{{ n.tag.name }}" data-tb-name="{{ n.tag.name }}"
+                      aria-pressed="{{ 'true' if n.tag.name in f.tags else 'false' }}">#{{ n.tag.name }} <span>{{ n.count }}</span></button>{% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if not groups and not loose %}<p class="muted small" style="margin:0">Noch keine Tags vergeben.</p>{% endif %}
+        </div>
+        <p class="fs-hint">Mehrere Tags = Postings mit allen davon. Ein Oberbegriff schließt seine Unter-Tags ein.</p>
+      </section>
 
-  {# Standard zu: Was aktiv ist, zeigen die Chips ueber den Ergebnissen (mit x zum Entfernen). #}
-  <div class="atb-panel" id="filter-panel" hidden>
-    <div class="fp-field fp-platform">
-      <span class="label-text">Plattform</span>
-      <div class="seg" role="radiogroup" aria-label="Plattform">
-        <label><input type="radio" name="platform" value="" {% if not f.platform %}checked{% endif %}><span>Alle</span></label>
-        <label><input type="radio" name="platform" value="x" {% if f.platform == 'x' %}checked{% endif %}><span>X (Twitter)</span></label>
-        <label><input type="radio" name="platform" value="bluesky" {% if f.platform == 'bluesky' %}checked{% endif %}><span>{{ platform_icon('bluesky', 12) }} Bluesky</span></label>
-      </div>
+      <section class="fs-sec" aria-labelledby="fs-date-title">
+        <h3 id="fs-date-title">Gepostet</h3>
+        <div class="fs-presets" role="group" aria-label="Zeitraum">
+          {% for days, label in [('', 'Egal'), ('7', '7 Tage'), ('30', '30 Tage'), ('365', '12 Monate')] %}
+          <button type="button" class="fs-chip" data-date-preset="{{ days }}" aria-pressed="false">{{ label }}</button>
+          {% endfor %}
+        </div>
+        <div class="fp-range-inputs">
+          <label class="fs-date"><span>von</span><input type="date" name="from" value="{{ f.date_from or '' }}" aria-label="Gepostet ab"></label>
+          <label class="fs-date"><span>bis</span><input type="date" name="to" value="{{ f.date_to or '' }}" aria-label="Gepostet bis"></label>
+        </div>
+      </section>
+
+      <section class="fs-sec" aria-labelledby="fs-who-title">
+        <h3 id="fs-who-title">Wer &amp; wo</h3>
+        <div class="seg full" role="radiogroup" aria-label="Plattform">
+          <label><input type="radio" name="platform" value="" {% if not f.platform %}checked{% endif %}><span>Alle Plattformen</span></label>
+          <label><input type="radio" name="platform" value="x" {% if f.platform == 'x' %}checked{% endif %}><span>X (Twitter)</span></label>
+          <label><input type="radio" name="platform" value="bluesky" {% if f.platform == 'bluesky' %}checked{% endif %}><span>Bluesky</span></label>
+        </div>
+        {% if filter_person %}
+        <div class="fs-person"><span class="label-text">Person</span>
+          <span class="chip neutral">{{ filter_person.name }} <a href="{{ url('/') }}" aria-label="Personenfilter entfernen" class="x">×</a></span></div>
+        {% endif %}
+        <label class="fs-field">Verfasser<input name="author" value="{{ f.author }}" placeholder="Name oder @handle" autocomplete="off"></label>
+      </section>
+
+      <section class="fs-sec" aria-labelledby="fs-more-title">
+        <h3 id="fs-more-title">Weitere</h3>
+        <div class="fs-grid">
+          <label class="fs-field">In Liste
+            <select name="list">
+              <option value="">egal</option>
+              {% for pl in all_lists %}<option value="{{ pl.id }}" {% if f.list_id == pl.id %}selected{% endif %}>{{ pl.title }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="fs-field">Archiviert von
+            <select name="user">
+              <option value="">egal</option>
+              {% for u in all_users %}<option value="{{ u.id }}" {% if f.user_id == u.id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="fs-field">Original
+            <select name="original">
+              <option value="">egal</option>
+              <option value="weg" {% if f.origin == 'weg' %}selected{% endif %}>nicht mehr online</option>
+              <option value="online" {% if f.origin == 'online' %}selected{% endif %}>noch online</option>
+            </select>
+          </label>
+          <label class="fs-field">Erfassung
+            <select name="status">
+              <option value="">egal</option>
+              {% for key, label in STATUS_LABELS.items() %}<option value="{{ key }}" {% if f.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+        </div>
+      </section>
     </div>
-    <label class="fp-field">Verfasser<input name="author" value="{{ f.author }}" placeholder="Name oder @handle"></label>
-    <div class="fp-field fp-range">
-      <span class="label-text">Gepostet zwischen</span>
-      <div class="fp-range-inputs">
-        <input type="date" name="from" value="{{ f.date_from or '' }}" aria-label="Gepostet ab">
-        <span aria-hidden="true">–</span>
-        <input type="date" name="to" value="{{ f.date_to or '' }}" aria-label="Gepostet bis">
-      </div>
+    <div class="fs-foot">
+      <a class="btn-ghost" href="{{ url('/') }}">Zurücksetzen</a>
+      <button class="btn" type="button" data-close><span data-filter-total>{{ total }} {{ "Posting" if total == 1 else "Postings" }} anzeigen</span></button>
     </div>
-    <label class="fp-field">Liste
-      <select name="list">
-        <option value="">alle</option>
-        {% for pl in all_lists %}<option value="{{ pl.id }}" {% if f.list_id == pl.id %}selected{% endif %}>{{ pl.title }}</option>{% endfor %}
-      </select>
-    </label>
-    <label class="fp-field">Archiviert von
-      <select name="user">
-        <option value="">allen</option>
-        {% for u in all_users %}<option value="{{ u.id }}" {% if f.user_id == u.id %}selected{% endif %}>{{ u.name }}</option>{% endfor %}
-      </select>
-    </label>
-    <label class="fp-field">Status
-      <select name="status">
-        <option value="">alle</option>
-        {% for key, label in STATUS_LABELS.items() %}<option value="{{ key }}" {% if f.status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select>
-    </label>
-    <label class="fp-field">Original
-      <select name="original">
-        <option value="">egal</option>
-        <option value="weg" {% if f.origin == 'weg' %}selected{% endif %}>nicht mehr online</option>
-        <option value="online" {% if f.origin == 'online' %}selected{% endif %}>noch online</option>
-      </select>
-    </label>
-    {% if filter_person %}
-    <div class="fp-field filter-person">
-      <span class="label-text">Person</span>
-      <span class="chip neutral">{{ filter_person.name }} <a href="{{ url('/') }}" aria-label="Personenfilter entfernen" class="x">×</a></span>
-    </div>
-    {% endif %}
-    <div class="fp-foot">
-      <a class="btn-ghost sm" href="{{ url('/') }}">{{ icon('close', 15) }} Alle Filter zurücksetzen</a>
-      <button type="button" class="btn-soft sm" data-toggle="filter-panel" data-toggle-group="atb">Fertig</button>
-    </div>
-  </div>
+  </dialog>
 
   <noscript><button class="btn" type="submit">Suchen</button></noscript>
 </form>
